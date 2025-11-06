@@ -2,23 +2,26 @@ from scipy import signal
 
 # Calculate heart rate from FFT peaks
 def find_heart_rate(fft, freqs, freq_min, freq_max):
-    fft_maximums = []
+    import numpy as np
 
+    # Build amplitude array for frequency bins within range
+    fft_maximums = np.zeros(fft.shape[0], dtype=np.float32)
     for i in range(fft.shape[0]):
         if freq_min <= freqs[i] <= freq_max:
-            fftMap = abs(fft[i])
-            fft_maximums.append(fftMap.max())
-        else:
-            fft_maximums.append(0)
+            fft_map = np.abs(fft[i])
+            # maximum amplitude across spatial channels
+            fft_maximums[i] = float(fft_map.max())
 
+    # Find peaks in the amplitude spectrum
     peaks, properties = signal.find_peaks(fft_maximums)
-    max_peak = -1
-    max_freq = 0
 
-    # Find frequency with max amplitude in peaks
-    for peak in peaks:
-        if fft_maximums[peak] > max_freq:
-            max_freq = fft_maximums[peak]
-            max_peak = peak
+    if len(peaks) == 0:
+        # No clear peak found
+        return None
 
-    return freqs[max_peak] * 60
+    # Select peak with maximum amplitude
+    peak_amplitudes = fft_maximums[peaks]
+    best_idx = peaks[np.argmax(peak_amplitudes)]
+
+    # Convert frequency (Hz) to beats per minute
+    return float(freqs[best_idx]) * 60.0
